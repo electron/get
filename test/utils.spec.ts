@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   normalizeVersion,
+  redactArtifactDetails,
   redactUrlCredentials,
   uname,
   withTempDirectory,
@@ -15,6 +16,7 @@ import {
   setEnv,
   TempDirCleanUpMode,
 } from '../src/utils';
+import { ElectronPlatformArtifactDetailsWithDefaults } from '../src/types';
 
 describe('utils', () => {
   describe('redactUrlCredentials()', () => {
@@ -29,6 +31,42 @@ describe('utils', () => {
         'https://mirror.example/dir/',
       );
       expect(redactUrlCredentials('not a url')).toEqual('not a url');
+    });
+  });
+
+  describe('redactArtifactDetails()', () => {
+    it('should mask credentials in mirror URLs without mutating the original', () => {
+      const details = {
+        artifactName: 'electron',
+        version: 'v1.0.0',
+        platform: 'linux',
+        arch: 'x64',
+        mirrorOptions: {
+          mirror: 'https://user:token@mirror.example/',
+          nightlyMirror: 'https://user:token@nightly.example/',
+          customDir: 'dir',
+        },
+      } as ElectronPlatformArtifactDetailsWithDefaults;
+
+      const redacted = redactArtifactDetails(details);
+      expect(redacted.mirrorOptions).toEqual({
+        mirror: 'https://***@mirror.example/',
+        nightlyMirror: 'https://***@nightly.example/',
+        customDir: 'dir',
+      });
+      expect(redacted.version).toEqual('v1.0.0');
+      expect(details.mirrorOptions!.mirror).toEqual('https://user:token@mirror.example/');
+      expect(details.mirrorOptions!.nightlyMirror).toEqual('https://user:token@nightly.example/');
+    });
+
+    it('should return details without mirror options unchanged', () => {
+      const details = {
+        artifactName: 'electron',
+        version: 'v1.0.0',
+        platform: 'linux',
+        arch: 'x64',
+      } as ElectronPlatformArtifactDetailsWithDefaults;
+      expect(redactArtifactDetails(details)).toEqual(details);
     });
   });
 

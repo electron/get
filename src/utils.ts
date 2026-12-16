@@ -45,6 +45,29 @@ export function redactUrlCredentials(url: string): string {
   }
 }
 
+/**
+ * Returns a shallow copy of the artifact details with credentials masked in
+ * any mirror URLs, so the details can be safely logged.
+ */
+export function redactArtifactDetails<
+  T extends ElectronPlatformArtifactDetailsWithDefaults | ElectronGenericArtifactDetails,
+>(details: T): T {
+  const { mirrorOptions } = details;
+  if (!mirrorOptions) {
+    return details;
+  }
+
+  const redactedMirrorOptions = { ...mirrorOptions };
+  for (const key of ['mirror', 'nightlyMirror'] as const) {
+    const value = redactedMirrorOptions[key];
+    if (typeof value === 'string') {
+      redactedMirrorOptions[key] = redactUrlCredentials(value);
+    }
+  }
+
+  return { ...details, mirrorOptions: redactedMirrorOptions };
+}
+
 export enum TempDirCleanUpMode {
   CLEAN,
   ORPHAN,

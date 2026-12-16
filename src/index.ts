@@ -30,6 +30,7 @@ import {
   shouldTryReadCache,
   TempDirCleanUpMode,
   redactUrlCredentials,
+  redactArtifactDetails,
 } from './utils.js';
 
 export { getHostArch } from './utils.js';
@@ -233,7 +234,7 @@ export async function downloadArtifact(
       );
       await downloader.download(url, tempDownloadPath, details.downloadOptions);
 
-      d('attempting to validate artifact...', { details });
+      d('attempting to validate artifact...', { details: redactArtifactDetails(details) });
       await validateArtifact(details, tempDownloadPath, downloadArtifact);
 
       d('artifact validated');

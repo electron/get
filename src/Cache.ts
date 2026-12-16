@@ -19,6 +19,8 @@ export class Cache {
     const parsed = new URL(downloadUrl);
     parsed.hash = '';
     parsed.search = '';
+    parsed.username = '';
+    parsed.password = '';
     parsed.pathname = path.posix.dirname(parsed.pathname);
 
     return crypto.createHash('sha256').update(parsed.toString()).digest('hex');
