@@ -29,6 +29,22 @@ export async function mkdtemp(parentDirectory: string = os.tmpdir()): Promise<st
   return await fs.promises.mkdtemp(path.resolve(parentDirectory, tempDirectoryPrefix));
 }
 
+/**
+ * Masks any `user:password@` credentials in a URL so it can be safely logged.
+ */
+export function redactUrlCredentials(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.username || parsed.password) {
+      parsed.username = '***';
+      parsed.password = '';
+    }
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 export enum TempDirCleanUpMode {
   CLEAN,
   ORPHAN,

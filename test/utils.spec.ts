@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   normalizeVersion,
+  redactUrlCredentials,
   uname,
   withTempDirectory,
   getHostArch,
@@ -16,6 +17,21 @@ import {
 } from '../src/utils';
 
 describe('utils', () => {
+  describe('redactUrlCredentials()', () => {
+    it('should mask credentials in a URL', () => {
+      expect(redactUrlCredentials('https://user:token@mirror.example/dir/')).toEqual(
+        'https://***@mirror.example/dir/',
+      );
+    });
+
+    it('should leave URLs without credentials untouched', () => {
+      expect(redactUrlCredentials('https://mirror.example/dir/')).toEqual(
+        'https://mirror.example/dir/',
+      );
+      expect(redactUrlCredentials('not a url')).toEqual('not a url');
+    });
+  });
+
   describe('normalizeVersion()', () => {
     it('should do nothing if the version starts with a v', () => {
       expect(normalizeVersion('v1.2.3')).toEqual('v1.2.3');
