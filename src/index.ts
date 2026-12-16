@@ -29,6 +29,8 @@ import {
   effectiveCacheMode,
   shouldTryReadCache,
   TempDirCleanUpMode,
+  redactUrlCredentials,
+  redactArtifactDetails,
 } from './utils.js';
 
 export { getHostArch } from './utils.js';
@@ -161,7 +163,7 @@ export async function downloadArtifact(
 
   // Do not check if the file exists in the cache when force === true
   if (shouldTryReadCache(cacheMode)) {
-    d(`Checking the cache (${details.cacheRoot}) for ${fileName} (${url})`);
+    d(`Checking the cache (${details.cacheRoot}) for ${fileName} (${redactUrlCredentials(url)})`);
     const cachedPath = cache.getPathForFileInCache(url, fileName);
 
     if (cachedPath === null) {
@@ -226,13 +228,13 @@ export async function downloadArtifact(
 
       const downloader = details.downloader || (await getDownloaderForSystem());
       d(
-        `Downloading ${url} to ${tempDownloadPath} with options: ${JSON.stringify(
+        `Downloading ${redactUrlCredentials(url)} to ${tempDownloadPath} with options: ${JSON.stringify(
           details.downloadOptions,
         )}`,
       );
       await downloader.download(url, tempDownloadPath, details.downloadOptions);
 
-      d('attempting to validate artifact...', { details });
+      d('attempting to validate artifact...', { details: redactArtifactDetails(details) });
       await validateArtifact(details, tempDownloadPath, downloadArtifact);
 
       d('artifact validated');

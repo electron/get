@@ -9,6 +9,41 @@ import { Readable } from 'node:stream';
 
 const PROGRESS_BAR_DELAY_IN_SECONDS = 30;
 
+function decodeUserInfo(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * The Fetch API rejects URLs that contain credentials, so move any
+ * `user:password@` userinfo into a Basic `Authorization` header instead
+ * (matching how `got` handled such URLs). A caller-provided `Authorization`
+ * header takes precedence. Fetch drops this header on cross-origin redirects.
+ */
+function extractCredentials(
+  url: string,
+  headersInit: RequestInit['headers'],
+): { url: string; headers: RequestInit['headers'] } {
+  const parsed = URL.canParse(url) ? new URL(url) : null;
+  if (!parsed || (!parsed.username && !parsed.password)) {
+    return { url, headers: headersInit };
+  }
+
+  const credentials = `${decodeUserInfo(parsed.username)}:${decodeUserInfo(parsed.password)}`;
+  parsed.username = '';
+  parsed.password = '';
+
+  const headers = new Headers(headersInit);
+  if (!headers.has('authorization')) {
+    headers.set('authorization', `Basic ${Buffer.from(credentials).toString('base64')}`);
+  }
+
+  return { url: parsed.toString(), headers };
+}
+
 /**
  * @category Downloader
  */
@@ -60,6 +95,7 @@ export class FetchDownloader implements Downloader<FetchDownloaderOptions> {
     options: FetchDownloaderOptions = {},
   ): Promise<void> {
     const { quiet, getProgressCallback, ...fetchOptions } = options;
+    const { url: requestUrl, headers } = extractCredentials(url, fetchOptions.headers);
     let downloadCompleted = false;
     let bar: ProgressBar | undefined;
     let progressPercent: number;
@@ -71,7 +107,7 @@ export class FetchDownloader implements Downloader<FetchDownloaderOptions> {
       timeout = setTimeout(() => {
         if (!downloadCompleted) {
           bar = new ProgressBar(
-            `Downloading ${path.basename(url)}: [:bar] :percent ETA: :eta seconds `,
+            `Downloading ${path.basename(requestUrl)}: [:bar] :percent ETA: :eta seconds `,
             {
               curr: progressPercent,
               total: 100,
@@ -84,7 +120,7 @@ export class FetchDownloader implements Downloader<FetchDownloaderOptions> {
       }, PROGRESS_BAR_DELAY_IN_SECONDS * 1000);
     }
     try {
-      const response = await fetch(url, fetchOptions);
+      const response = await fetch(requestUrl, { ...fetchOptions, headers });
       if (!response.ok) {
         throw new HTTPError(response);
       }

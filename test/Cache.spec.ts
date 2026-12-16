@@ -32,6 +32,15 @@ describe('Cache', () => {
         ),
       ).toEqual('7658513ccebc15fd4c4dec9ff8cdef8eb586f7fe5bad56f08b218650df37b1b6');
     });
+
+    it('should ignore credentials in the URL', () => {
+      expect(
+        Cache.getCacheDirectory('https://user:token1@mirror.example/v2.0.9/electron.zip'),
+      ).toEqual(Cache.getCacheDirectory('https://user:token2@mirror.example/v2.0.9/electron.zip'));
+      expect(
+        Cache.getCacheDirectory('https://user:token1@mirror.example/v2.0.9/electron.zip'),
+      ).toEqual(Cache.getCacheDirectory('https://mirror.example/v2.0.9/electron.zip'));
+    });
   });
 
   describe('getCachePath()', () => {

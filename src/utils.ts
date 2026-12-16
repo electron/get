@@ -29,6 +29,45 @@ export async function mkdtemp(parentDirectory: string = os.tmpdir()): Promise<st
   return await fs.promises.mkdtemp(path.resolve(parentDirectory, tempDirectoryPrefix));
 }
 
+/**
+ * Masks any `user:password@` credentials in a URL so it can be safely logged.
+ */
+export function redactUrlCredentials(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.username || parsed.password) {
+      parsed.username = '***';
+      parsed.password = '';
+    }
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Returns a shallow copy of the artifact details with credentials masked in
+ * any mirror URLs, so the details can be safely logged.
+ */
+export function redactArtifactDetails<
+  T extends ElectronPlatformArtifactDetailsWithDefaults | ElectronGenericArtifactDetails,
+>(details: T): T {
+  const { mirrorOptions } = details;
+  if (!mirrorOptions) {
+    return details;
+  }
+
+  const redactedMirrorOptions = { ...mirrorOptions };
+  for (const key of ['mirror', 'nightlyMirror'] as const) {
+    const value = redactedMirrorOptions[key];
+    if (typeof value === 'string') {
+      redactedMirrorOptions[key] = redactUrlCredentials(value);
+    }
+  }
+
+  return { ...details, mirrorOptions: redactedMirrorOptions };
+}
+
 export enum TempDirCleanUpMode {
   CLEAN,
   ORPHAN,
